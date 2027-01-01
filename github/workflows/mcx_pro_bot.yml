@@ -1,0 +1,38 @@
+name: MCX Pro Master Live Bot
+
+on:
+  schedule:
+    # IST 09:00 AM se 11:30 PM (UTC 03:30 se 18:00) Monday to Friday har 15 minute me
+    - cron: '*/15 3-18 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-mcx-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: pip install pandas numpy requests
+
+      - name: Run MCX Pro Bot Once
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          CID: ${{ secrets.CID }}
+        run: python mcx_pro_live_bot.py --once
+
+      - name: Save Active Trade State
+        run: |
+          git config --local user.email "bot@github.com"
+          git config --local user.name "MCX Pro Bot"
+          git add mcx_pro_master_state.json || true
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update MCX trade state" && git push)
